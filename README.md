@@ -54,6 +54,7 @@ The goal is the same, but the lab is lighter, more recent and can be deployed fr
 | Workstations | Windows 10 | Windows 11 |
 | Log collection | Windows Event Forwarding to Elasticsearch and Kibana | None for now: each machine keeps its own logs |
 | Domain accounts | In the same file as the domain | In [a separate file](./config/account_domain.yml) |
+| Passwords | Written in the configuration files | Generated at random on your computer, and ignored by Git |
 | Applying configuration changes | Run the Ansible playbooks | Run `terraform apply` again |
 
 If you want central log collection with a web interface out of the box, the original is the better choice.
@@ -64,6 +65,7 @@ If you want central log collection with a web interface out of the box, the orig
 - Sysmon installed
 - Domain easily configurable via YAML configuration files
 - As many workstations as you want
+- Random passwords, generated on your computer
 
 ## Use-cases
 
@@ -88,13 +90,21 @@ If you want central log collection with a web interface out of the box, the orig
 
 1. Optionally edit the files in [`config`](./config) according to your needs ([reference](./doc/configuration_reference.md)).
 
-2. Log in to Azure. The lab is created in the subscription you select here.
+2. Generate the passwords of the lab accounts, from the root of the repository:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File scripts\New-LabPasswords.ps1
+   ```
+
+   They are saved in `config\passwords.json`, which Git ignores. [More about passwords](./doc/configuration_reference.md#passwordsjson)
+
+3. Log in to Azure. The lab is created in the subscription you select here.
 
    ```powershell
    az login
    ```
 
-3. Create the lab:
+4. Create the lab:
 
    ```powershell
    cd terraform

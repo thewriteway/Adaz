@@ -44,15 +44,12 @@ foreach ($user in $settings.domain_users) {
 }
 
 foreach ($user in $settings.local_users) {
-    # Either "name" or { username, password }. The password defaults to the username.
-    $name = if ($user.username) { $user.username } else { $user }
-    $password = if ($user.password) { $user.password } else { $name }
-    $securePassword = ConvertTo-SecureString -String $password -AsPlainText -Force
-    if (Get-LocalUser -Name $name -ErrorAction SilentlyContinue) {
-        Set-LocalUser -Name $name -Password $securePassword
+    $securePassword = ConvertTo-SecureString -String $user.password -AsPlainText -Force
+    if (Get-LocalUser -Name $user.username -ErrorAction SilentlyContinue) {
+        Set-LocalUser -Name $user.username -Password $securePassword
     }
     else {
-        New-LocalUser -Name $name -Password $securePassword | Out-Null
+        New-LocalUser -Name $user.username -Password $securePassword | Out-Null
     }
 }
 

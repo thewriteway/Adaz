@@ -2,10 +2,11 @@
 
 ## `config/`
 
-Your domain, its accounts, and the Sysmon and event forwarding configurations. See the [configuration reference](./configuration_reference.md).
+Your domain, its accounts, their passwords (once generated), and the Sysmon and event forwarding configurations. See the [configuration reference](./configuration_reference.md).
 
 ## `scripts/`
 
+- `New-LabPasswords.ps1`: generates the passwords of the lab accounts. Runs on your computer.
 - `Update-LabVMs.ps1`: installs Windows updates on the lab. Runs on your computer.
 - `vm/`: scripts that run inside the machines
   - `Install-Forest.ps1`: creates the domain

@@ -14,7 +14,7 @@ A clear and concise description of what the bug is.
 Windows 10 / Ubuntu 18.04 / Mac OS X
 
 **Your configuration files?**
-If you customized the files in `config`, please include them below, without the passwords
+If you customized the files in `config`, please include them below, except `passwords.json`
 
 **Full Terraform output?**
-If applicable, please include the full Terraform output
+If applicable, please include the full Terraform output, without the passwords it displays

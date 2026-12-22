@@ -1,6 +1,6 @@
 # Configuration reference
 
-The lab is configured by the YAML files in [`config`](../config).
+The lab is configured by the YAML files in [`config`](../config). They contain no passwords: those are in [`passwords.json`](#passwordsjson), which you generate.
 
 ## `domain-config.yml`
 
@@ -25,11 +25,8 @@ groups:
 
 workstations:
 - name: XTOF-WKS # 15 characters at most
-  # Local users to create on the machine - by default, password := username
-  local_users:
-  - localuser
-  - username: localuser2
-    password: woot
+  # Local users to create on the machine
+  local_users: [localuser, localuser2]
 
   # Local admins of the machine - can be domain or local users
   local_admins: [john, dany, localuser2]
@@ -43,23 +40,17 @@ enable_windows_firewall: no
 ## `account_domain.yml`
 
 ```yaml
-# Domain users - by default, password := username
+# Domain users
 domusers:
 - username: john
 - username: brent
   firstname: Brent
   OU: OU=France # relative to the domain, CN=Users by default
 - username: dany
-  password: Dany123
 
 # Domain administrator
 domadmin:
   username: master
-  password: MyP4ssword!
-
-# Directory Services Restore Mode password of the domain controller
-domrestore:
-  password: MyRestoreP4ssword!
 ```
 
 ## `account_local.yml`
@@ -69,10 +60,37 @@ The local administrator created on every workstation.
 ```yaml
 local_admin:
   username: master
-  password: MyP4ssword!
 ```
 
-The passwords of `domadmin` and `local_admin` must meet [Azure's requirements](https://learn.microsoft.com/azure/virtual-machines/windows/faq#what-are-the-password-requirements-when-creating-a-vm-). Use passwords that you use nowhere else.
+## `passwords.json`
+
+The passwords of all the accounts above. This script creates the file:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\New-LabPasswords.ps1
+```
+
+```json
+{
+    "domadmin": "<domain administrator>",
+    "domrestore": "<Directory Services Restore Mode of the domain controller>",
+    "local_admin": "<local administrator of the workstations>",
+    "domusers": {
+        "john": "<domain user>"
+    },
+    "local_users": {
+        "localuser": "<local user, the same on every workstation>"
+    }
+}
+```
+
+- Each password is random and has 20 characters.
+- Git ignores the file, so it stays on your computer. The passwords are in plain text, there and in the Terraform state.
+- The script keeps the passwords that already exist. Run it again after adding users: `terraform apply` stops if a password is missing.
+- To choose a password yourself, for instance a weak one to practice attacks, edit the file. Users can have any password. Those of `domadmin` and `local_admin` must meet [Azure's requirements](https://learn.microsoft.com/azure/virtual-machines/windows/faq#what-are-the-password-requirements-when-creating-a-vm-).
+- To replace all the passwords, add `-Force`.
+
+Changes apply at the next `terraform apply`. **Changing `domadmin` or `local_admin` rebuilds machines**, so do it before you create the lab. Changing `domrestore` has no effect on an existing domain.
 
 ## Other files
 

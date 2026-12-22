@@ -44,7 +44,7 @@ resource "azurerm_windows_virtual_machine" "workstation" {
   timezone              = "Central European Standard Time"
 
   admin_username = local.local_admin.username
-  admin_password = local.local_admin.password
+  admin_password = local.passwords.local_admin
 
   # Trusted Launch, required by Windows 11
   secure_boot_enabled = true
@@ -93,7 +93,7 @@ resource "azurerm_virtual_machine_extension" "domain_join" {
   })
 
   protected_settings = jsonencode({
-    Password = local.accounts.domadmin.password
+    Password = local.passwords.domadmin
   })
 }
 
@@ -124,10 +124,15 @@ resource "azurerm_virtual_machine_run_command" "workstation" {
   protected_parameter {
     name = "Config"
     value = base64encode(jsonencode({
-      dns_name                = local.domain.dns_name
-      dc_name                 = local.domain.dc_name
-      domain_users            = local.accounts.domusers[*].username
-      local_users             = try(each.value.local_users, [])
+      dns_name     = local.domain.dns_name
+      dc_name      = local.domain.dc_name
+      domain_users = local.accounts.domusers[*].username
+      local_users = [
+        for user in try(each.value.local_users, []) : {
+          username = try(user.username, user)
+          password = local.passwords.local_users[try(user.username, user)]
+        }
+      ]
       local_admins            = try(each.value.local_admins, [])
       enable_windows_firewall = try(local.domain.enable_windows_firewall, false)
     }))

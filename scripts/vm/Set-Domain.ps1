@@ -44,7 +44,7 @@ function Test-DirectoryObject([string]$DistinguishedName) {
 
 $domainDn = (Wait-Domain).DistinguishedName
 
-# Must come first: user passwords may be as weak as the username
+# Must come first: allows weak passwords, for those who want to practice attacks on them
 Set-ADDefaultDomainPasswordPolicy -Identity $settings.dns_name -MinPasswordLength 1 -ComplexityEnabled $false
 
 # The administrator was created before the domain existed, so it may lack the AES keys that
@@ -63,8 +63,7 @@ foreach ($ou in $settings.orgunits) {
 }
 
 foreach ($user in $settings.users) {
-    $password = if ($user.password) { $user.password } else { $user.username }
-    $securePassword = ConvertTo-SecureString -String $password -AsPlainText -Force
+    $securePassword = ConvertTo-SecureString -String $user.password -AsPlainText -Force
     $container = if ($user.OU) { $user.OU } else { 'CN=Users' }
     $path = "$container,$domainDn"
     $attributes = @{

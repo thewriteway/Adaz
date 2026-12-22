@@ -4,25 +4,15 @@ dns_name: domtest.lab
 # Hostname of the domain controller
 dc_name: DC-1
 
-# Credentials of the initial domain admin
-# moved to accounts yml
-  
-#organizational_units: {CN=Test}
-
+# Organizational units
 orgunits:
   - name: TestOU
     description: Test OU
-
-# Domain users - by default, password := username
-# moved to accounts yml
 
 # Domain groups
 groups:
 - dn: CN=testgroup,CN=Users
   members: [userB, userC]
-
-# Credentials of the local admin created on all workstations
-# moved to accounts yml
 
 # Workstations to create and to domain-join
 workstations:

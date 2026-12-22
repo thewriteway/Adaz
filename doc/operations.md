@@ -8,17 +8,22 @@ Run these commands in PowerShell, from the root of the repository.
 terraform -chdir=terraform output
 ```
 
+## Finding the passwords
+
+They are in `config\passwords.json`. See the [configuration reference](./configuration_reference.md#passwordsjson) to change them.
+
 ## Adding users, groups, OUs or workstations
 
-Change the files in [`config`](../config), then run:
+Change the files in [`config`](../config), then run the following. The first command generates the passwords of new users, and keeps the existing ones.
 
 ```powershell
+powershell -ExecutionPolicy Bypass -File scripts\New-LabPasswords.ps1
 terraform -chdir=terraform apply
 ```
 
 If you first created the lab with non-default variables (e.g. the Azure region), include them again.
 
-Items that you remove from the configuration are not deleted from the domain, except workstations. Changing the name of the domain or an administrator account rebuilds machines.
+Items that you remove from the configuration are not deleted from the domain, except workstations. Changing the name of the domain, or the name or password of an administrator account, rebuilds machines.
 
 ## Applying OS updates
 

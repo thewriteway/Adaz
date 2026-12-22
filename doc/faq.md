@@ -23,4 +23,4 @@ Make sure your IP didn't change compared to when you last ran `terraform apply`.
 
 ## X is insecure!
 
-Some of the components of this lab are not optimally secure: all machines have a public IP (although restricted to your outgoing IP), policies turn off most of Windows Defender, passwords are stored in plain text in the configuration and the Terraform state, a local administrator account with the same password is created on every workstation, etc. The lab isn't hardened because it is, well, *a lab*.
+Some of the components of this lab are not optimally secure: all machines have a public IP (although restricted to your outgoing IP), policies turn off most of Windows Defender, passwords are stored in plain text on your computer, in `config\passwords.json` and the Terraform state, a local administrator account with the same password is created on every workstation, etc. The lab isn't hardened because it is, well, *a lab*.

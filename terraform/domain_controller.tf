@@ -37,7 +37,7 @@ resource "azurerm_windows_virtual_machine" "dc" {
 
   # Becomes the domain administrator when the server is promoted
   admin_username = local.accounts.domadmin.username
-  admin_password = local.accounts.domadmin.password
+  admin_password = local.passwords.domadmin
 
   automatic_updates_enabled = false
   patch_mode                = "Manual"
@@ -111,10 +111,10 @@ resource "azurerm_virtual_machine_run_command" "dc_domain" {
     name = "Config"
     value = base64encode(jsonencode({
       dns_name = local.domain.dns_name
-      admin    = local.accounts.domadmin
+      admin    = merge(local.accounts.domadmin, { password = local.passwords.domadmin })
       orgunits = try(local.domain.orgunits, [])
       groups   = try(local.domain.groups, [])
-      users    = local.accounts.domusers
+      users    = [for user in local.accounts.domusers : merge(user, { password = local.passwords.domusers[user.username] })]
     }))
   }
 

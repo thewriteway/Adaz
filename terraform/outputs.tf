@@ -17,12 +17,12 @@ output "what_next" {
     ####################
 
     RDP to your domain controller:
-    cmdkey /generic:"TERMSRV/${azurerm_public_ip.main.ip_address}" /user:"${local.domain.dns_name}\${local.accounts.domadmin.username}" /pass:"${local.accounts.domadmin.password}"
+    cmdkey /generic:"TERMSRV/${azurerm_public_ip.main.ip_address}" /user:"${local.domain.dns_name}\${local.accounts.domadmin.username}" /pass:"${local.passwords.domadmin}"
     mstsc /v:${azurerm_public_ip.main.ip_address}
     cmdkey /delete:TERMSRV/${azurerm_public_ip.main.ip_address}
     %{~for name, ip in azurerm_public_ip.workstation}
     RDP to ${name}:
-    cmdkey /generic:"TERMSRV/${ip.ip_address}" /user:"${local.local_admin.username}" /pass:"${local.local_admin.password}"
+    cmdkey /generic:"TERMSRV/${ip.ip_address}" /user:"${local.local_admin.username}" /pass:"${local.passwords.local_admin}"
     mstsc /v:${ip.ip_address}
     cmdkey /delete:TERMSRV/${ip.ip_address}
     %{~endfor}

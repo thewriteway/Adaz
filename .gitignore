@@ -2,5 +2,6 @@
 *.tfstate
 *.tfstate.*
 *.tfvars
+config/passwords.json
 crash.log
 terraform/terraform.exe

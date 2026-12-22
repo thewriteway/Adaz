@@ -6,6 +6,12 @@ locals {
   domain      = yamldecode(file(var.domain_config_file))
   accounts    = yamldecode(file(var.domain_accounts_config_file))
   local_admin = yamldecode(file(var.accounts_config_file)).local_admin
+  passwords   = jsondecode(file(var.passwords_file))
+
+  # Names of the local users of all workstations, written as "name" or { username = "name" }
+  local_users = distinct(flatten([
+    for w in local.domain.workstations : [for user in try(w.local_users, []) : try(user.username, user)]
+  ]))
 
   public_ip     = chomp(data.http.public_ip.response_body)
   dc_private_ip = cidrhost(var.servers_subnet_cidr, 10)
@@ -27,7 +33,7 @@ locals {
     filebase64("${local.scripts_dir}/Install-Forest.ps1"),
     base64encode(jsonencode({
       dns_name           = local.domain.dns_name
-      safe_mode_password = local.accounts.domrestore.password
+      safe_mode_password = local.passwords.domrestore
     }))
   )
 
