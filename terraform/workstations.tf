@@ -1,136 +1,137 @@
-resource "azurerm_network_interface" "workstation" {
-  count = length(local.domain.workstations)
+resource "azurerm_public_ip" "workstation" {
+  for_each = local.workstations
 
-  name                = "${var.prefix}-wks-${count.index}-nic"
+  name                    = "${var.prefix}-${each.key}-ingress"
+  location                = azurerm_resource_group.main.location
+  resource_group_name     = azurerm_resource_group.main.name
+  allocation_method       = "Static"
+  idle_timeout_in_minutes = 30
+}
+
+resource "azurerm_network_interface" "workstation" {
+  for_each = local.workstations
+
+  name                = "${var.prefix}-${each.key}-nic"
   location            = azurerm_resource_group.main.location
   resource_group_name = azurerm_resource_group.main.name
+  dns_servers         = [local.dc_private_ip]
 
   ip_configuration {
     name                          = "static"
     subnet_id                     = azurerm_subnet.workstations.id
     private_ip_address_allocation = "Static"
-    private_ip_address            = cidrhost(var.workstations_subnet_cidr, 10 + count.index)
-    public_ip_address_id          = azurerm_public_ip.workstation[count.index].id
+    private_ip_address            = cidrhost(var.workstations_subnet_cidr, 10 + each.value.index)
+    public_ip_address_id          = azurerm_public_ip.workstation[each.key].id
   }
 }
 
 resource "azurerm_network_interface_security_group_association" "workstation" {
-  count = length(local.domain.workstations)
+  for_each = local.workstations
 
-  network_interface_id      = azurerm_network_interface.workstation[count.index].id
+  network_interface_id      = azurerm_network_interface.workstation[each.key].id
   network_security_group_id = azurerm_network_security_group.windows.id
 }
-resource "azurerm_virtual_machine" "workstation" {
-  count = length(local.domain.workstations)
 
-  name                  = local.domain.workstations[count.index].name
+resource "azurerm_windows_virtual_machine" "workstation" {
+  for_each = local.workstations
+
+  name                  = each.key
+  computer_name         = each.key
   location              = azurerm_resource_group.main.location
   resource_group_name   = azurerm_resource_group.main.name
-  network_interface_ids = [azurerm_network_interface.workstation[count.index].id]
-  
-  boot_diagnostics {
-    enabled     = "true"
-    storage_uri = ""
-  }
-  
-  vm_size               = var.workstations_vm_size
+  size                  = var.workstations_vm_size
+  network_interface_ids = [azurerm_network_interface.workstation[each.key].id]
+  timezone              = "Central European Standard Time"
 
-  # Delete OS disk automatically when deleting the VM
-  delete_os_disk_on_termination = true
+  admin_username = local.local_admin.username
+  admin_password = local.local_admin.password
 
-  # Delete data disks automatically when deleting the VM
-  delete_data_disks_on_termination = true
+  # Trusted Launch, required by Windows 11
+  secure_boot_enabled = true
+  vtpm_enabled        = true
 
-  storage_image_reference {
-    #id = data.azurerm_image.workstation.id
-
-    # az vm image list -f "Windows-10" --all
+  # To list the available images: az vm image list-skus --publisher MicrosoftWindowsDesktop --offer windows-11 --location uksouth --output table
+  source_image_reference {
     publisher = "MicrosoftWindowsDesktop"
-    offer     = "Windows-10"
-    # gensecond: see https://docs.microsoft.com/en-us/azure/virtual-machines/windows/generation-2
-    sku     = "win10-22h2-pro-g2"
-    version = "latest"
+    offer     = "windows-11"
+    sku       = "win11-26h2-pro"
+    version   = "latest"
   }
-  storage_os_disk {
-    name              = "wks-${count.index}-os-disk"
-    caching           = "ReadWrite"
-    create_option     = "FromImage"
-    managed_disk_type = "Premium_LRS"
+
+  os_disk {
+    name                 = "${each.key}-os-disk"
+    caching              = "ReadWrite"
+    storage_account_type = "Premium_LRS"
   }
-  os_profile {
-    computer_name  = local.domain.workstations[count.index].name
-    admin_username = local.accounts.ansible.username
-    admin_password = local.accounts.ansible.password
-  }
-  os_profile_windows_config {
-    provision_vm_agent = true
-    enable_automatic_upgrades = true
-    timezone                  = "Central European Standard Time"
-    winrm {
-      protocol = "HTTP"
-    }
-  }
+
+  boot_diagnostics {}
 
   tags = {
     kind = "workstation"
   }
+
+  # Workstations resolve names through the domain controller, so it has to be up first
+  depends_on = [azurerm_virtual_machine_run_command.dc_domain]
 }
 
- resource "azurerm_virtual_machine_extension" "worksoft1" {
-  name                 = "install-worksoft1"
-   publisher            = "Microsoft.Compute"
-    type                 = "CustomScriptExtension"
-   virtual_machine_id = azurerm_virtual_machine.workstation[0].id
-  type_handler_version = "1.10"
-  settings = <<SETTINGS
-           {
-              "fileUris": [
-                "https://raw.githubusercontent.com/ansible/ansible-documentation/devel/examples/scripts/ConfigureRemotingForAnsible.ps1"
-                    ],
-            "commandToExecute": "powershell.exe -ExecutionPolicy Unrestricted -File ConfigureRemotingForAnsible.ps1"
-        }
- SETTINGS
-  depends_on = [
-    azurerm_virtual_machine.workstation
-    ]
+# Joins the domain, then reboots
+resource "azurerm_virtual_machine_extension" "domain_join" {
+  for_each = local.workstations
 
+  name                       = "domain-join"
+  virtual_machine_id         = azurerm_windows_virtual_machine.workstation[each.key].id
+  publisher                  = "Microsoft.Compute"
+  type                       = "JsonADDomainExtension"
+  type_handler_version       = "1.3"
+  auto_upgrade_minor_version = true
+
+  settings = jsonencode({
+    Name    = local.domain.dns_name
+    User    = "${local.domain.dns_name}\\${local.accounts.domadmin.username}"
+    Restart = "true"
+    Options = "3" # Join the domain and create the computer account
+  })
+
+  protected_settings = jsonencode({
+    Password = local.accounts.domadmin.password
+  })
+}
+
+# Makes sure that the reboot is over before the scripts start
+resource "time_sleep" "workstation_reboot" {
+  for_each = local.workstations
+
+  create_duration = "1m"
+
+  triggers = {
+    vm_id = azurerm_windows_virtual_machine.workstation[each.key].virtual_machine_id
   }
 
-  resource "azurerm_virtual_machine_extension" "worksoft2" {
-  name                 = "install-worksoft2"
-   publisher            = "Microsoft.Compute"
-    type                 = "CustomScriptExtension"
-   virtual_machine_id = azurerm_virtual_machine.workstation[1].id
-  type_handler_version = "1.10"
-  settings = <<SETTINGS
-        {
-              "fileUris": [
-                "https://raw.githubusercontent.com/ansible/ansible-documentation/devel/examples/scripts/ConfigureRemotingForAnsible.ps1"
-                    ],
-            "commandToExecute": "powershell.exe -ExecutionPolicy Unrestricted -File ConfigureRemotingForAnsible.ps1"
-        }
-    SETTINGS
-  depends_on = [
-    azurerm_virtual_machine.workstation
-    ]
+  depends_on = [azurerm_virtual_machine_extension.domain_join]
+}
 
+resource "azurerm_virtual_machine_run_command" "workstation" {
+  for_each = local.workstations
+
+  name               = "set-workstation"
+  location           = azurerm_resource_group.main.location
+  virtual_machine_id = azurerm_windows_virtual_machine.workstation[each.key].id
+
+  source {
+    script = local.workstation_script
   }
 
-  resource "null_resource" "workstation_provision" {
-  provisioner "local-exec" {
-    working_dir = "${path.root}/../ansible"
-    command     =  "bash -c 'source ~/Adaz/ansible/venv/bin/activate && ansible-playbook ~/Adaz/ansible/workstations.yml -v'"
+  protected_parameter {
+    name = "Config"
+    value = base64encode(jsonencode({
+      dns_name                = local.domain.dns_name
+      dc_name                 = local.domain.dc_name
+      domain_users            = local.accounts.domusers[*].username
+      local_users             = try(each.value.local_users, [])
+      local_admins            = try(each.value.local_admins, [])
+      enable_windows_firewall = try(local.domain.enable_windows_firewall, false)
+    }))
   }
 
-  # Note: the dependance on 'azurerm_virtual_machine.workstation' applies to *all* resources created from this block
-  # The provisioner will only be run once all workstations have been created (not once per workstation)
-  # c.f. https://github.com/hashicorp/terraform/issues/15285
-  depends_on = [
-    azurerm_virtual_machine.dc,
-    azurerm_virtual_machine.workstation,
-    azurerm_virtual_machine_extension.domsoft,
-    azurerm_virtual_machine_extension.worksoft1,
-    azurerm_virtual_machine_extension.worksoft2,
-    null_resource.dc_provision
-  ]
+  depends_on = [time_sleep.workstation_reboot]
 }

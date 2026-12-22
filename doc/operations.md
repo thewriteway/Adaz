@@ -1,80 +1,44 @@
 # Common operations
 
-This page provides some guidance around common operations you might wish to perform on your lab.
+Run these commands in PowerShell, from the root of the repository.
 
-## Viewing public IPs of your instances
+## Viewing how to connect to your machines
 
-
-```bash
-$ terraform output
-
-dc_public_ip = 13.89.191.140
-kibana_url = http://52.176.3.250:5601
-what_next =
-####################
-###  WHAT NEXT?  ###
-####################
-
-Check out your logs in Kibana:
-http://52.176.3.250:5601
-
-RDP to your domain controller:
-xfreerdp /v:13.89.191.140 /u:hunter.lab\\hunter '/p:Hunt3r123.' +clipboard /cert-ignore
-
-RDP to a workstation:
-xfreerdp /v:52.176.5.229 /u:localadmin '/p:Localadmin!' +clipboard /cert-ignore
-
-
-workstations_public_ips = {
-  "DANY-WKS" = "52.165.182.15"
-  "XTOF-WKS" = "52.176.5.229"
-}
+```powershell
+terraform -chdir=terraform output
 ```
 
-## Destroying the lab
+## Adding users, groups, OUs or workstations
 
-While `terraform destroy` is an option, I found that simply nuking the resource group works better. You'll also need to remove the Terraform state file to make sure Terraform understands it shouldn't manage it anymore.
+Change the files in [`config`](../config), then run:
 
-```bash
-az group delete --yes --no-wait -g ad-hunting-lab
-rm terraform/terraform.tfstate
+```powershell
+terraform -chdir=terraform apply
 ```
 
-Note: Resource groups take a non-negligible amount of time to be deleted. Remove the `--no-wait` flag to have the command hang until the deletion is performed. If you remove the lab and re-instantiate it shortly afterwards, you might run into vCPU quota issues in Free Tier subscriptions, in which case I'd suggest to change the region and resource group name to something else in your new instantiation (e.g. `East US` and `ad-hunting-lab-2`)
+If you first created the lab with non-default variables (e.g. the Azure region), include them again.
 
-## SSH'ing to the Elasticsearch/Kibana instance
-
-By default, Terraform adds your `~/.ssh/id_rsa.pub` key to the authorized_keys of the `hunter` user of the instance. Therefore you should directly be able to SSH to the instance using its public IP.
-
-## Adding users, groups, OUs after the lab has been instantiated
-
-Change the configuration in `domain.yml` and run Ansible against your workstations and domain controller:
-
-```bash
-cd ansible
-source venv/bin/activate
-
-ansible-playbook domain-controllers.yml
-ansible-playbook workstations.yml
-```
-
-Note that you cannot modify every setting this way. For instance, you cannot change the domain's FQDN or the number of workstations.
-
-## Adding/removing workstations
-
-Change the configuration in `domain.yml` and run a `terraform apply`. If, on the first instantiation, you specified non-defaults variables (e.g. the Azure region), don't forget to include them (e.g. `terraform apply -var 'region=East US'`) 
+Items that you remove from the configuration are not deleted from the domain, except workstations. Changing the name of the domain or an administrator account rebuilds machines.
 
 ## Applying OS updates
 
-When the lab is provisioned, the latest OS updates (Windows/Ubuntu) are not applied. To apply them, run the dedicated Ansible playbooks:
+The latest updates are not installed when the lab is created. To install critical updates, security updates and update rollups:
 
-```bash
-cd ansible
-source venv/bin/activate
-
-ansible-playbook workstations-os-updates.yml
-ansible-playbook domain-controllers-os-updates.yml
-ansible-playbook elasticsearch-kibana-os-updates.yml
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\Update-LabVMs.ps1
 ```
 
-This will apply critical updates, security updates and update rollups.
+Machines restart when needed. Use `-Kind domain-controller` or `-Kind workstation` to update only some of them, and `-ResourceGroup` if you changed the name of the resource group.
+
+## Destroying the lab
+
+```powershell
+terraform -chdir=terraform destroy
+```
+
+If that fails, delete the resource group and the Terraform state. **This deletes everything in the resource group.**
+
+```powershell
+az group delete --name ad-domtest-lab
+Remove-Item terraform\terraform.tfstate
+```

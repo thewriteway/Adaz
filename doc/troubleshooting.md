@@ -1,21 +1,37 @@
 # Troubleshooting
 
-## RDP/Kibana is unreachable
+## RDP is unreachable
 
-By default, only your public outgoing IP (as returned by canihazip.com) is allowed to access your lab. This is configured on the Network Security Groups attached to VM network interfaces.
+By default, only your public outgoing IP (as returned by icanhazip.com) is allowed to access your lab. This is configured on the Network Security Groups attached to VM network interfaces.
 
 Make sure your IP didn't change compared to when you last ran `terraform apply`. If it did change, just run `terraform apply` and the whitelisted IP will be automatically updated for you.
 
-## No logs in Kibana
+## A script fails during `terraform apply`
 
-The logs flow from workstations to the domain controller via the Windows Event Forwarding protocol (on top of WinRM). Once on the domain controller, Winlogbeat sends them to Elasticsearch.
+The error contains the end of the script's output. To read the full output, open the machine in the [Azure portal](https://portal.azure.com) or run, for instance:
 
-- Check if the logs of the workstations are in the `Forwarded Events` event log of the domain controller. If not, you'll need to troubleshoot the WEF - see [WEF troubleshooting guide](./wef_troubleshooting.md)
+```powershell
+az vm run-command show --resource-group ad-domtest-lab --vm-name domain-controller --name set-domain --instance-view
+```
 
-- Check the logs of Winlogbeat on the domain controller. They are located under `C:\ProgramData\Elastic\Beats\winlogbeat\logs`
+Then run `terraform apply` again: it resumes with the script that failed.
 
-- Check if Winlogbeat is running (`Get-Service winlogbeat`)
-    
+### "The handle is invalid", or the resource already exists
+
+"The handle is invalid" means that the Azure agent of the machine crashed before the script started. Terraform may then lose track of the script and say that it already exists.
+
+Delete the script from Azure, then run `terraform apply` again. For instance, for the domain controller:
+
+```powershell
+az vm run-command delete --resource-group ad-domtest-lab --vm-name domain-controller --name set-domain --yes
+```
+
+For a workstation, use its name and `set-workstation`.
+
+## Windows Defender is still active
+
+The lab turns Windows Defender off with a Group Policy, which Windows ignores while [tamper protection](https://learn.microsoft.com/defender-endpoint/prevent-changes-to-security-settings-with-tamper-protection) is on. If you need Defender off, turn tamper protection off in *Windows Security > Virus & threat protection > Manage settings* on that machine, then restart it.
+
 ## "Operation could not be completed as it results in exceeding approved Total Regional Cores quota"
 
 You might run into this error when running `terraform apply`. The full error looks like this:

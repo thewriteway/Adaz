@@ -1,4 +1,0 @@
-- name: restart wec service
-  ansible.windows.win_service:
-    name: Wecsvc
-    state: restarted

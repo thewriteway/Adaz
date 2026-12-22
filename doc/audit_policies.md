@@ -1,6 +1,6 @@
 # Audit policies
 
-Ansible playbook: https://github.com/christophetd/ADAZ/blob/master/ansible/roles/logging-base/tasks/main.yml
+Applied to every machine by [`Set-Baseline.ps1`](../scripts/vm/Set-Baseline.ps1).
 
 |    Audit Policy    |       Audit      |
 |:------------------:|:----------------:|

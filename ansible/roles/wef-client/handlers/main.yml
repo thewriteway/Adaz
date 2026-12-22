@@ -1,3 +1,0 @@
-- name: gpupdate
-  ansible.windows.win_command: gpupdate /force
-  tags: wef

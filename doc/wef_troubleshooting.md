@@ -37,7 +37,7 @@ Subscription: Workstations
 ### Ensure the Windows Event Collector service is started
 
 ```
-PS C:\Users\christophe> Get-Service wecsvc
+PS C:\Users\master> Get-Service wecsvc
 
 Status   Name               DisplayName
 ------   ----               -----------
@@ -47,7 +47,7 @@ Running  wecsvc             Windows Event Collector
 ### Ensure that WinRM is enabled and listening on the right IPs
 
 ```
-PS C:\Users\christophe> winrm enum winrm/config/Listener
+PS C:\Users\master> winrm enum winrm/config/Listener
 
 Listener
     Address = *
