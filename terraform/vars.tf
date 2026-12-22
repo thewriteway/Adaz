@@ -7,7 +7,7 @@ variable "domain_config_file" {
 variable "accounts_config_file" {
   description = "Path to the file with the local administrator account of the workstations"
   type        = string
-  default     = "../config/account_ansible.yml"
+  default     = "../config/account_local.yml"
 }
 
 variable "domain_accounts_config_file" {

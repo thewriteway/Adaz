@@ -5,7 +5,7 @@ data "http" "public_ip" {
 locals {
   domain      = yamldecode(file(var.domain_config_file))
   accounts    = yamldecode(file(var.domain_accounts_config_file))
-  local_admin = yamldecode(file(var.accounts_config_file)).ansible
+  local_admin = yamldecode(file(var.accounts_config_file)).local_admin
 
   public_ip     = chomp(data.http.public_ip.response_body)
   dc_private_ip = cidrhost(var.servers_subnet_cidr, 10)

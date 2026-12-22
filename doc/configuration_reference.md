@@ -62,17 +62,17 @@ domrestore:
   password: MyRestoreP4ssword!
 ```
 
-## `account_ansible.yml`
+## `account_local.yml`
 
-The local administrator created on every workstation. The file and its `ansible` key keep the name they had when the lab was configured with Ansible.
+The local administrator created on every workstation.
 
 ```yaml
-ansible:
+local_admin:
   username: master
   password: MyP4ssword!
 ```
 
-The passwords of `domadmin` and `ansible` must meet [Azure's requirements](https://learn.microsoft.com/azure/virtual-machines/windows/faq#what-are-the-password-requirements-when-creating-a-vm-). Use passwords that you use nowhere else.
+The passwords of `domadmin` and `local_admin` must meet [Azure's requirements](https://learn.microsoft.com/azure/virtual-machines/windows/faq#what-are-the-password-requirements-when-creating-a-vm-). Use passwords that you use nowhere else.
 
 ## Other files
 
